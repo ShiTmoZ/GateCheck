@@ -1,0 +1,7 @@
+*.exe
+*.zip
+Offline.cs
+*.pdb
+.vs/
+obj/
+bin/
