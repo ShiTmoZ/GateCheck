@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Linq;
 using System.Collections.Generic;
@@ -24,6 +24,39 @@ class Plugin {
    },IntPtr.Zero);return found==IntPtr.Zero;
   },IntPtr.Zero);return found;
  }
+ [DllImport("user32.dll")]static extern IntPtr GetParent(IntPtr h);
+ public static string Stamp(){
+  IntPtr w=Find();if(w==IntPtr.Zero)return "";
+  var window=AutomationElement.FromHandle(GetParent(w));
+  foreach(AutomationElement label in window.FindAll(TreeScope.Children,new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Text))){
+   var title=label.Current.Name;
+   if(title.Contains("Updated at"))return title;
+  }
+  return "";
+ }
+ public static void Refresh(Action check){
+  var w=Find();if(w==IntPtr.Zero)throw new Exception("پنجرهٔ VPN Gate را در SoftEther باز کن");
+  string old=Stamp();
+  var window=AutomationElement.FromHandle(GetParent(w));
+  var button=window.FindFirst(TreeScope.Descendants,new AndCondition(new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Button),new PropertyCondition(AutomationElement.NameProperty,"Refresh List")));
+  if(button==null)throw new Exception("در خود افزونه Refresh List را بزن و همگام‌سازی کن");
+  ((InvokePattern)button.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+  for(int i=0;i<60;i++){
+   check();System.Threading.Thread.Sleep(300);
+   string now=Stamp();
+   if(now!=""&&now!=old)return;
+   if(i>=8&&old==""&&button.Current.IsEnabled)return;
+  }
+ }
+ public static List<string[]> ReadStable(Action check){
+  List<string[]> prev=null;
+  for(int i=0;i<4;i++){
+   check();var now=Read();check();
+   if(now.Count>0&&prev!=null&&now.Count==prev.Count&&now.Zip(prev,(a,b)=>a.SequenceEqual(b)).All(b=>b))return now;
+   prev=now;System.Threading.Thread.Sleep(200);
+  }
+  throw new Exception("جدول در حال تغییر است. دوباره همگام کن");
+ }
  public static List<string[]> Read(){
   var w=Find();if(w==IntPtr.Zero)throw new Exception("پنجرهٔ فهرست VPN Gate را در SoftEther باز نگه دار و دوباره بزن");
   var table=AutomationElement.FromHandle(w);
@@ -47,3 +80,5 @@ class Plugin {
   return rows;
  }
 }
+
+

@@ -5,3 +5,6 @@ Offline.cs
 .vs/
 obj/
 bin/
+preview.png
+SHA256SUMS.txt
+Sim.cs
